@@ -1,26 +1,500 @@
 @import "tailwindcss";
 
+/* Authentic Wordle palette (light theme). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --tone-1: #1a1a1b; /* primary text */
+  --tone-7: #ffffff; /* background */
+  --correct: #6aaa64;
+  --present: #c9b458;
+  --absent: #787c7e;
+  --tile-empty-border: #d3d6da;
+  --tile-filled-border: #878a8c;
+  --key-bg: #d3d6da;
+  --key-text: #1a1a1b;
+  --header-border: #d3d6da;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--tone-7);
+  color: var(--tone-1);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ---- Shell ---- */
+.game {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  border-bottom: 1px solid var(--header-border);
+}
+.header__title {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 100%;
+  letter-spacing: 0.2rem;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.header__btn {
+  position: absolute;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  color: var(--tone-1);
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.header__btn:hover {
+  background: var(--key-bg);
+}
+.header__help {
+  left: 8px;
+}
+.header__day {
+  position: absolute;
+  right: 12px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: var(--absent);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Board ---- */
+.board-container {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.board {
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+  gap: 5px;
+  padding: 10px;
+  box-sizing: border-box;
+  width: 350px;
+  height: 551px;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.row--invalid {
+  animation: shake 0.6s;
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  font-size: 2rem;
+  line-height: 2rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  user-select: none;
+  color: var(--tone-1);
+  background: var(--tone-7);
+  border: 2px solid var(--tile-empty-border);
+}
+.tile--filled {
+  border-color: var(--tile-filled-border);
+  animation: pop 0.1s;
+}
+.tile--correct {
+  background: var(--correct);
+  border-color: var(--correct);
+  color: #fff;
+}
+.tile--present {
+  background: var(--present);
+  border-color: var(--present);
+  color: #fff;
+}
+.tile--absent {
+  background: var(--absent);
+  border-color: var(--absent);
+  color: #fff;
+}
+/* Flip-reveal for the row that was just submitted. Colour appears at the
+   midpoint of the flip, exactly like Wordle. Final colour comes from CSS
+   custom properties set inline per tile. */
+.tile--reveal {
+  animation: reveal 0.5s ease forwards;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes reveal {
+  0% {
+    transform: rotateX(0deg);
+    background: var(--tone-7);
+    border-color: var(--tile-filled-border);
+    color: var(--tone-1);
+  }
+  50% {
+    transform: rotateX(-90deg);
+    background: var(--tone-7);
+    border-color: var(--tile-filled-border);
+    color: var(--tone-1);
+  }
+  50.01% {
+    background: var(--final-bg);
+    border-color: var(--final-border);
+    color: #fff;
+  }
+  100% {
+    transform: rotateX(0deg);
+    background: var(--final-bg);
+    border-color: var(--final-border);
+    color: #fff;
+  }
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+
+/* ---- Tools (hint + play again) ---- */
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 8px 6px;
+}
+.hint-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hint-btn {
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 0.95rem;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.65rem 1.1rem;
+  cursor: pointer;
+  background: var(--key-bg);
+  color: var(--key-text);
+}
+.hint-btn:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+.hint-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.hint-line {
+  font-size: 1rem;
+  color: var(--absent);
+  font-weight: bold;
+}
+.hint-line strong {
+  color: var(--correct);
+  letter-spacing: 0.1em;
+}
+.countdown {
+  font-size: 0.9rem;
+  color: var(--absent);
+  font-weight: bold;
+}
+.countdown strong {
+  color: var(--tone-1);
+  font-variant-numeric: tabular-nums;
+}
+.countdown--small {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.result__msg {
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+/* ---- Modals ---- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.modal {
+  background: #fff;
+  color: var(--tone-1);
+  border-radius: 10px;
+  width: min(100%, 480px);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 1.5rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+.modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.modal__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.modal__subtitle {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.modal__close {
+  background: none;
+  border: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--tone-1);
+  padding: 4px;
+}
+.modal__p {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  margin: 0.5rem 0;
+}
+.modal__hint-name {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.modal__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+.modal__example {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.legend-tile {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1.4rem;
+  color: #fff;
+  border-radius: 3px;
+}
+.legend-tile--correct { background: var(--correct); }
+.legend-tile--present { background: var(--present); }
+.legend-tile--absent { background: var(--absent); }
+.modal__done {
+  margin-top: 1.25rem;
+  width: 100%;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.8rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--correct);
+  color: #fff;
+  cursor: pointer;
+}
+.wordlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 6px;
+  margin-top: 0.75rem;
+}
+.wordlist__item {
+  text-align: center;
+  text-transform: uppercase;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  padding: 0.4rem 0;
+  background: var(--key-bg);
+  border-radius: 4px;
+}
+
+/* ---- Keyboard ---- */
+.keyboard {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 0 8px 8px;
+  box-sizing: border-box;
+}
+.keyboard__row {
+  display: flex;
+  gap: 6px;
+  margin: 0 auto 6px;
+  touch-action: manipulation;
+}
+.key-spacer {
+  flex: 0.5;
+}
+.key {
+  flex: 1;
+  height: 64px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--key-bg);
+  color: var(--key-text);
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.key--wide {
+  flex: 1.5;
+  font-size: 0.9rem;
+}
+.key--correct { background: var(--correct); color: #fff; }
+.key--present { background: var(--present); color: #fff; }
+.key--absent { background: var(--absent); color: #fff; }
+
+/* ---- Toast ---- */
+.toaster {
+  position: fixed;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  pointer-events: none;
+}
+.toast {
+  background: var(--tone-1);
+  color: #fff;
+  padding: 13px 18px;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.95rem;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  animation: toast-in 0.1s ease;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Landscape: keyboard sits to the RIGHT of the board ---- */
+@media (orientation: landscape) {
+  .game {
+    max-width: none;
+  }
+  .main {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    padding: 0 1.5rem;
+  }
+  .board-container {
+    flex: 0 0 auto;
+  }
+  .controls {
+    flex: 0 0 auto;
+    justify-content: center;
+    width: min(46vw, 680px);
+  }
+  .keyboard {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+  }
+  .keyboard__row {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .key {
+    height: clamp(64px, 11vh, 92px);
+    font-size: clamp(1.6rem, 2.4vw, 2.4rem);
+    border-radius: 6px;
+  }
+  .key--wide {
+    font-size: clamp(0.9rem, 1.3vw, 1.3rem);
+  }
+  .tools {
+    min-height: 0;
+    padding-bottom: 1rem;
+  }
+  .hint-btn,
+  .play-again {
+    font-size: 1.05rem;
+    padding: 0.75rem 1.4rem;
+  }
 }
